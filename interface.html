@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Wall Dribble Coach</title>
+<style>
+:root{
+  --bg:#10201b;--pan:#172b24;--line:#2b463c;--txt:#eef4ef;--soft:#9db5aa;
+  --good:#7bd88f;--mid:#f5c451;--bad:#ff7a66;--you:#ff9d42;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--txt);font:18px/1.45 Bahnschrift,"DIN Alternate","Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:6px;padding:7px 14px;cursor:pointer}
+button:hover,select:hover{border-color:var(--soft)}
+:focus-visible{outline:2px solid var(--you);outline-offset:2px}
+select option{background:var(--pan)}
+header{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{border-color:transparent;color:var(--soft);font-size:19px}
+nav button[aria-pressed=true]{background:var(--txt);color:var(--bg)}
+#link{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(--soft);font-size:16px;text-align:right}
+#link i{width:10px;height:10px;border-radius:50%;background:var(--mid);flex:none}
+#link.live i{background:var(--good)}#link.error i{background:var(--bad)}#link.error{color:var(--txt)}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);min-height:0}
+#trial{padding:28px 36px 24px 28px;overflow:auto}
+aside{border-left:1px solid var(--line);padding:24px 28px;overflow:auto;display:flex;flex-direction:column;gap:26px}
+#verdict{font-size:20px;display:flex;gap:10px;align-items:baseline;color:var(--c)}
+#verdict span:last-child{color:var(--soft);font-size:16px}
+h1{font-size:clamp(34px,4.6vw,74px);line-height:1.04;margin:6px 0 14px;font-weight:600;letter-spacing:-.01em;text-wrap:balance}
+#advice{font-size:clamp(20px,1.7vw,27px);line-height:1.35;max-width:46ch;margin:0}
+#steps{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px;padding:0}
+#steps li,#steps button{border:1px solid var(--line);border-radius:6px;padding:7px 13px;color:var(--soft);font-size:17px}
+#steps li:has(button){border:0;padding:0}
+#steps .ok{color:var(--good)}#steps .here{border-color:var(--txt);color:var(--txt)}
+#streak{display:inline-flex;gap:6px;margin-left:8px;vertical-align:middle}#streak i{width:13px;height:13px;border-radius:50%;border:2px solid var(--good)}#streak i.p{background:var(--good)}
+.hasfilm{padding-top:18px!important}.hasfilm #steps{margin-bottom:12px}.hasfilm h1{font-size:clamp(28px,2.6vw,44px);margin:2px 0 6px}.hasfilm #advice{font-size:19px;max-width:105ch}
+#compare{margin:10px 0 0;font-size:clamp(24px,2vw,34px);display:flex;gap:10px 30px;flex-wrap:wrap}#compare:empty{display:none}#compare small{font-size:16px;color:var(--soft);margin-right:9px}#compare .t{color:var(--c)}#compare .v{color:var(--good)}
+#review{margin-top:14px;max-width:1180px}
+#review .screen{position:relative;aspect-ratio:2.1;max-height:40vh;width:100%;border-radius:6px;overflow:hidden;background:var(--pan)}
+#review .screen canvas{width:100%;height:100%;touch-action:none;cursor:grab}
+#review .tag{position:absolute;transform:translate(-50%,-50%);font-size:17px;white-space:nowrap;pointer-events:none;background:rgba(16,32,27,.82);padding:1px 8px;border-radius:4px}#review .gapTag{font-size:21px}
+#review .bubble{position:absolute;left:14px;bottom:14px;max-width:min(430px,70%);background:var(--txt);color:var(--bg);padding:10px 14px;border-radius:6px;font-size:18px;line-height:1.3;pointer-events:none}#review .bubble b{display:block}
+#review .cams{position:absolute;right:12px;top:12px;display:flex;gap:6px}#review .cams button{background:rgba(16,32,27,.8);font-size:15px;padding:5px 10px}#review .cams [aria-pressed=true]{border-color:var(--txt)}
+#review .curve{height:120px;margin-top:10px;cursor:ew-resize;touch-action:none}
+#review .controls{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:6px;font-size:16px}#review .legend{color:var(--soft)}
+#archive{display:grid;gap:6px;margin-top:26px;max-width:1180px}#archive:empty{display:none}
+#archive button{display:flex;gap:14px;text-align:left;align-items:baseline;border-color:transparent;background:var(--pan)}#archive button[aria-current=true]{border-color:var(--txt)}#archive i{font-style:normal;color:var(--c)}#archive small{color:var(--soft);margin-left:auto;font-size:15px}
+details{margin-top:30px}summary{cursor:pointer;color:var(--soft);width:fit-content}
+#measures{margin-top:20px;display:grid;gap:15px;max-width:1180px}
+.m{display:grid;grid-template-columns:minmax(150px,230px) 120px minmax(120px,1fr);gap:6px 18px;align-items:center}
+.m .v{font-size:23px;text-align:right;color:var(--c);white-space:nowrap}
+.m .v small{font-size:15px;color:var(--soft)}
+.m .n small{display:block;color:var(--soft);font-size:14px;line-height:1.25}
+.j{position:relative;height:16px;background:var(--pan);border-radius:3px}
+.j b{position:absolute;top:0;bottom:0;background:var(--good);opacity:.32;border-radius:3px}
+.j u{position:absolute;top:-5px;bottom:-5px;width:5px;margin-left:-2.5px;border-radius:2px;background:var(--c)}
+.good{--c:var(--good)}.mid{--c:var(--mid)}.bad{--c:var(--bad)}.info{--c:var(--txt)}
+h2{font-size:16px;font-weight:400;color:var(--soft);margin:0 0 10px}
+canvas{display:block;width:100%}
+#rate{font-size:44px;line-height:1}#rate small{font-size:16px;color:var(--soft)}
+#dots{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0}
+#dots button{width:22px;height:22px;padding:0;border:0;border-radius:4px;background:var(--c);color:var(--bg);font-size:14px;line-height:22px}
+#dots button[aria-current=true]{outline:2px solid var(--txt);outline-offset:2px}
+#dots .flag{box-shadow:inset 0 0 0 3px var(--bg),0 0 0 2px var(--mid)}
+.p{margin:8px 0 0;font-size:16px}.p span{color:var(--soft)}
+footer{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:12px 28px;border-top:1px solid var(--line);font-size:16px}
+footer label{display:flex;gap:8px;align-items:center;cursor:pointer}
+footer input[type=checkbox]{width:18px;height:18px;accent-color:var(--you)}
+footer .end{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#live{color:var(--soft);white-space:pre-wrap}
+#note{color:var(--soft)}
+#demo{background:var(--mid);color:var(--bg);padding:10px 28px}
+.hide{display:none!important}
+main:not(:has(aside section:not(.hide))){grid-template-columns:minmax(0,1fr)}main:not(:has(aside section:not(.hide))) aside{display:none}
+@media(max-width:900px){body{height:auto;min-height:100%}main{display:block}aside{border-left:0;border-top:1px solid var(--line)}.m{grid-template-columns:1fr auto}.j{grid-column:1/-1}header,footer,#trial,aside{padding-left:18px;padding-right:18px}#link,footer .end{margin-left:0;text-align:left}}
+@media(prefers-reduced-motion:no-preference){.new{animation:n .25s ease-out}@keyframes n{from{opacity:.2}}}
+#archive em{font-style:normal;color:var(--mid);font-size:15px}
+#vote{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:16px;color:var(--soft)}#vote button{padding:4px 12px;color:var(--txt)}#vote [aria-pressed=true]{background:var(--txt);color:var(--bg)}
+#start{font-size:24px;padding:14px 30px;background:var(--you);color:var(--bg);border-color:var(--you)}#home{margin-top:26px;display:grid;gap:18px;justify-items:start;max-width:62ch}#home p{margin:0;color:var(--soft)}
+</style>
+</head>
+<body>
+<div id="demo" class="hide"><b>Demo.</b> These attempts are simulated, nothing comes from your game. To train: close this page and the black window, then run start.bat.</div>
+<header>
+  <nav aria-label="View" id="nav"><button data-e="train">Train</button><button data-e="review">Saved attempts</button></nav>
+  <div id="link" role="status"><span id="msg">Connecting...</span><i></i><button id="relaunch" class="hide">Relaunch</button></div>
+</header>
+<main>
+  <section id="trial" aria-live="polite">
+    <ol id="steps" aria-label="Steps"></ol>
+    <div id="verdict"></div>
+    <h1 id="title"></h1>
+    <p id="advice"></p>
+    <p id="compare"></p>
+    <div id="vote" class="hide"><span>Is this verdict right?</span><button data-v="right">Yes</button><button data-v="wrong">No</button></div>
+    <div id="home" class="hide"><button id="start">Start training</button><p>The car and ball are placed for you after each attempt. Already good at this? Click “Full move” above once you have started: your attempts are the most useful ones to share.</p></div>
+    <div id="review" class="hide"></div>
+    <div id="archive"></div>
+    <details id="details"><summary>All measures</summary><div id="measures"></div></details>
+  </section>
+  <aside><section id="session"><h2>This session</h2><div id="rate"></div><div id="dots"></div><div id="facts"></div></section></aside>
+</main>
+<footer>
+  <button id="replace">Place again</button>
+  <select id="wait" aria-label="Automatic placement"><option value="3">Next one after 3 s</option><option value="5">Next one after 5 s</option><option value="8">Next one after 8 s</option><option value="0">Never place automatically</option></select>
+  <select id="ball" aria-label="Ball position"><option value="near">Ball near the wall</option><option value="far">Ball far from the wall</option><option value="angled">Angled towards the goal</option><option value="bounce">Bouncing ball</option><option value="rolling">Ball already rolling (easier)</option><option value="random">Random position</option><option value="free">Free play</option></select>
+  <select id="wall" aria-label="Wall"><option value="left">Left wall</option><option value="right">Right wall</option><option value="both">Both walls</option></select>
+  <select id="speed" aria-label="Game speed"><option value="100">Normal speed</option><option value="75">75% speed</option><option value="50">50% speed</option></select>
+  <span id="live"></span>
+  <div class="end"><span id="note" role="status"></span><select id="rank" aria-label="Your rank, added to exports"><option value="">Your rank</option></select><button id="export" title="Saves a zip in the exports folder. Nothing is uploaded.">Export attempts</button><button id="key" title="Change the key or button that marks the last verdict as wrong"></button></div>
+</footer>
+<script type="module">
+let Review=null,R3=null,shown=null,S=null,view="train",cur=null,fresh=false;
+const $=i=>document.getElementById(i),SIGN={success:"✓",close:"~",fail:"✕"},CL={success:"good",close:"mid",fail:"bad"};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const cmd=o=>fetch("/cmd",{method:"POST",body:JSON.stringify(o)}).then(r=>r.json()).catch(()=>say("The coach isn't answering. Run start.bat again."));
+function say(t){$("note").textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$("note").textContent="",9000)}
+function gauge(m){
+  const r=el("div","m "+m.status),n=el("div","n",m.name);if(m.target)n.append(el("small","","Target: "+m.target));
+  const v=el("div","v",m.val==null?"none":m.val);if(m.val!=null&&m.unit)v.append(el("small",""," "+m.unit));
+  const j=el("div","j"),[a,b]=m.scale,p=x=>100*Math.max(0,Math.min(1,(x-a)/(b-a))),z=el("b");
+  z.style.left=p(m.zone[0])+"%";z.style.width=p(m.zone[1])-p(m.zone[0])+"%";j.append(z);
+  if(m.val!=null){const u=el("u");u.style.left=p(m.val)+"%";j.append(u)}
+  r.append(n,v,j);return r}
+function path(){
+  const E=$("steps"),P=S.path;E.replaceChildren();if(view!=="train")return;
+  [...P.names,"Full move"].forEach((n,i)=>{const l=el("li"),b=el("button",i<P.i?"ok":i===P.i?"here":"",(i<P.i?"✓ ":i<P.names.length?i+1+". ":"")+n);b.title="Work on this step";
+    if(i===P.i){b.setAttribute("aria-current","step");if(i<P.names.length){const s=el("span");s.id="streak";for(let k=0;k<3;k++)s.append(el("i",k<P.streak?"p":""));b.append(s)}}
+    b.onclick=()=>{cur=null;fresh=true;cmd({action:"step",i})};l.append(b);E.append(l)})}
+function vote(e){$("vote").classList.toggle("hide",!e||!e.film);if(e)for(const b of $("vote").querySelectorAll("button")){b.setAttribute("aria-pressed",e.feedback===b.dataset.v);b.onclick=()=>cmd({action:"feedback",film:e.film,v:e.feedback===b.dataset.v?null:b.dataset.v})}}
+function show(e,isNew){
+  cur=e;if(e)fresh=false;path();const box=$("trial");box.classList.remove("new");if(isNew){void box.offsetWidth;box.classList.add("new")}
+  const v=$("verdict");v.replaceChildren();v.className=e?CL[e.verdict]:"info";$("compare").replaceChildren();$("measures").replaceChildren();$("details").classList.toggle("hide",!e);vote(e);
+  $("home").classList.toggle("hide",!!e||view!=="train"||S.active);
+  if(!e){film(null);if(view==="train"){$("title").textContent=S.path.cue;$("advice").textContent=S.cfg.ball==="free"?"Play freely. An attempt is judged when you leave the wall with the ball.":S.path.i<S.path.names.length?"Think about nothing else. 3 good attempts out of 5 and you move on.":""}return}
+  v.append(el("span","",SIGN[e.verdict]+" "+(e.step!=null?"Step "+(e.step+1)+", "+S.path.names[e.step].toLowerCase():"Full move")),el("span","",e.h));
+  $("title").textContent=e.title;$("advice").textContent=e.advice;
+  if(e.compare){const a=el("span",CL[e.verdict]);a.append(el("small","","You"),el("span","t",e.compare[0]));$("compare").append(a);if(e.verdict!=="success"){const b=el("span");b.append(el("small","","Aim for"),el("span","v",e.compare[1]));$("compare").append(b)}}
+  for(const m of e.measures)if(m.scale)$("measures").append(gauge(m));
+  film(e)}
+async function film(e){
+  const box=$("review"),n=e&&e.film;$("trial").classList.toggle("hasfilm",!!n);if(!n){box.classList.add("hide");if(R3)R3.stop();shown=null;return}
+  if(shown===n)return;shown=n;
+  try{if(!Review)({Review}=await import("/review.js"));const r=await fetch("/film/"+n);if(!r.ok)throw 0;const d=await r.json();if(shown!==n)return;
+    box.classList.remove("hide");if(!R3)R3=new Review(box);R3.load(d.film,true)}catch(x){box.classList.add("hide");console.warn("3D review unavailable",x)}}
+async function archive(){
+  const A=$("archive");show(null);$("title").textContent="Saved attempts";$("advice").textContent="Click an attempt to replay it. Tell the coach if a verdict was right or wrong: that is what improves it.";
+  const L=await fetch("/archive").then(r=>r.json()).catch(()=>[]);if(view!=="review")return;A.replaceChildren();
+  if(!L.length)$("advice").textContent="Nothing saved yet. Attempts appear here as you play.";
+  for(const a of L){const b=el("button",CL[a.verdict]);b.dataset.film=a.film;b.append(el("i","",SIGN[a.verdict]),el("span","",a.title),el("em","",mark(a.feedback)),el("small","",a.date+" "+a.h));
+    b.onclick=async()=>{const d=await fetch("/film/"+a.film).then(r=>r.json());if(!d.trial)return;show(d.trial);for(const x of A.children)x.setAttribute("aria-current",x===b);$("trial").scrollTo({top:0,behavior:"smooth"})};A.append(b)}}
+const mark=f=>f==="wrong"?"marked wrong":f==="right"?"marked right":"";
+function summary(){
+  const b=S.summary,t=$("rate");t.replaceChildren(b.n?b.ok+" of "+b.n:"No attempts");if(b.n)t.append(el("small",""," full moves"));
+  const P=$("dots");P.replaceChildren();
+  for(const e of S.trials.slice(-40)){const d=el("button",CL[e.verdict]+(e.feedback==="wrong"?" flag":""),SIGN[e.verdict]);d.title=e.title;d.setAttribute("aria-label",e.title);if(cur&&e.id===cur.id)d.setAttribute("aria-current","true");d.onclick=()=>{show(e);summary()};P.append(d)}
+  const K=$("facts");K.replaceChildren();if(b.common&&b.common.n>1){const x=el("p","p");x.append(el("span","","Most common problem: "),b.common.name.toLowerCase()+", "+b.common.n+" of "+b.common.of);K.append(x)}}
+function link(){$("link").className=S.link.state;$("msg").textContent=S.link.msg;$("relaunch").classList.toggle("hide",S.link.state!=="error")}
+function all(){
+  for(const b of $("nav").children)b.setAttribute("aria-pressed",b.dataset.e===view);
+  const on=S.can_place&&view==="train"&&S.active,free=S.cfg.ball==="free";
+  for(const[i,x]of[["replace",on&&!free],["wait",on&&!free],["wall",on&&!free],["ball",on],["speed",on],["key",!S.demo&&!S.review],["rank",!S.demo],["export",!S.demo],["session",view==="train"]])$(i).classList.toggle("hide",!x);
+  if($("rank").options.length<2)for(const r of S.ranks)$("rank").append(new Option(r,r));
+  for(const k of["wait","ball","wall","speed","rank"])$(k).value=S.cfg[k];
+  $("key").textContent="Wrong call key: "+S.cfg.key_name;$("demo").classList.toggle("hide",!S.demo);link();
+  if(view==="review"){if(!$("archive").children.length)archive();return}
+  $("archive").replaceChildren();show(fresh?null:(cur&&S.trials.find(t=>t.id===cur.id))||S.trials.at(-1)||null);summary()}
+let first=true;const F=new EventSource("/events"),on=(k,f)=>F.addEventListener(k,v=>f(JSON.parse(v.data)));
+on("state",d=>{S=d;if(first&&d.review)view="review";first=false;all()});
+on("status",d=>{S.link=d;link()});
+on("trial",d=>{S.summary=d.summary;S.path=d.path;S.trials.push(d.trial);if(S.trials.length>60)S.trials.shift();if(view==="train"){show(d.trial,true);summary()}});
+on("feedback",d=>{for(const e of S.trials)if(e.film===d.film)e.feedback=d.v;if(cur&&cur.film===d.film){cur.feedback=d.v;vote(cur)}const b=[...$("archive").children].find(x=>x.dataset.film===d.film);if(b)b.querySelector("em").textContent=mark(d.v);if(view==="train")summary();if(d.v)say("Marked "+d.v+": "+d.title)});
+on("live",d=>{$("live").textContent=(d.r!=null?(d.r>0?"Next in "+d.r.toFixed(1)+" s   ":"Next one once everything is on the ground   "):"")+d.v+" km/h   boost "+d.boost+(d.hz<100?"   Data at "+d.hz+" Hz: set your FPS to 120 or more":"")});
+on("key",d=>{S.cfg.key_name=d.name;$("key").textContent="Wrong call key: "+d.name;say(d.ok?"Press "+d.name+" in game to mark the last verdict as wrong.":"Nothing was pressed, the key hasn't changed.")});
+F.onerror=()=>{$("link").className="error";$("msg").textContent="Coach stopped. Run start.bat again."};
+$("nav").onclick=e=>{const x=e.target.dataset.e;if(x&&x!==view){view=x;cur=null;$("archive").replaceChildren();all()}};
+$("start").onclick=()=>{fresh=true;cmd({action:"start"})};$("replace").onclick=()=>cmd({action:"replace"});$("relaunch").onclick=()=>cmd({action:"relaunch"});
+for(const k of["wait","speed"])$(k).onchange=e=>cmd({action:"set",k,v:+e.target.value});
+for(const k of["ball","wall"])$(k).onchange=e=>{cur=null;fresh=true;cmd({action:"set",k,v:e.target.value})};
+$("rank").onchange=e=>cmd({action:"set",k:"rank",v:e.target.value});
+$("key").onclick=()=>{$("key").textContent="Press a key or button...";$("key").blur();cmd({action:"pick_key"})};
+$("export").onclick=()=>cmd({action:"export"}).then(r=>r&&say(r.error||`${r.n} attempts (${r.voted} rated) saved in ${r.file}, ${r.mb} MB`+(S.cfg.rank?"":". Pick your rank and export again to include it")));
+</script>
+</body>
+</html>
