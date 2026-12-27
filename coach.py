@@ -43,8 +43,8 @@ STEPS = [("Clean touch", "Ball on the middle of your nose, release boost, then j
          ("Aim at goal", "Get on the far side of the ball, then push it towards the goal."),
          ("Carry it", "Tap boost after each touch and stay underneath.")]
 RANKS = ("", "Bronze", "Silver", "Gold", "Platinum", "Diamond", "Champion", "Grand Champion", "Supersonic Legend")
-SETTINGS = {"wait": (5, 3, 8, 0), "speed": (100, 75, 50), "wall": ("left", "right", "both"),
-            "ball": ("near", "far", "angled", "bounce", "rolling", "random", "free"), "rank": RANKS}
+SETTINGS = {"wait": (3, 5, 8, 0), "speed": (100, 75, 50), "wall": ("left", "right", "both"),
+            "ball": ("far", "near", "angled", "bounce", "rolling", "random", "free"), "rank": RANKS}
 
 
 def read_json(p, default):
