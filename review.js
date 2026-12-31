@@ -73,8 +73,8 @@ export class Review {
     // contact point on the ball: red or green = yours, green ring = where to aim
     this.pt = new T.Mesh(new T.SphereGeometry(20, 16, 12), new T.MeshBasicMaterial({color: C.bad, depthTest: false})); this.pt.renderOrder = 6;
     this.target = new T.Mesh(new T.TorusGeometry(30, 7, 10, 28), new T.MeshBasicMaterial({color: C.good, depthTest: false})); this.target.renderOrder = 6; this.s.add(this.pt, this.target);
-    // part of the wall a written guide recommends for the first touch: 35 to 45% of its height
-    this.zone = new T.Mesh(new T.PlaneGeometry(2600, 204), new T.MeshBasicMaterial({color: C.good, transparent: true, opacity: .2, side: T.DoubleSide, depthWrite: false})); this.zone.rotation.y = Math.PI / 2; this.zone.visible = false; this.s.add(this.zone);
+    // part of the wall where a Champion player touches it first: 14 to 20% of its height
+    this.zone = new T.Mesh(new T.PlaneGeometry(2600, 123), new T.MeshBasicMaterial({color: C.good, transparent: true, opacity: .2, side: T.DoubleSide, depthWrite: false})); this.zone.rotation.y = Math.PI / 2; this.zone.visible = false; this.s.add(this.zone);
     this.trails = new T.Group(); this.s.add(this.trails);
     this.cam = new T.PerspectiveCamera(42, 2, 10, 14000); this.mode = "side"; this.rot = [0, 0]; this.pos = null;
     this.t = 0; this.playing = false; this.pause = 0; this.f = null; this.raf = 0;
@@ -99,7 +99,7 @@ export class Review {
     for (const m of film.moments) { const k = this.index(m.t)[0], s = new T.Mesh(new T.SphereGeometry(16, 12, 8), new T.MeshBasicMaterial({color: C.good})); s.position.copy(V(film.v[k])); this.trails.add(s); }
     const m0 = film.moments.find(m => m.name === "Touch"), k0 = m0 ? this.index(m0.t)[0] : -1;
     this.zone.visible = k0 >= 0;
-    if (this.zone.visible) this.zone.position.set(Math.sign(film.b[k0][0]) * 4085, 818, film.b[k0][1]);
+    if (this.zone.visible) this.zone.position.set(Math.sign(film.b[k0][0]) * 4085, 347, film.b[k0][1]);
     this.draw(); if (auto) this.play();
   }
   index(t) { const L = this.f.t; let a = 0, b = L.length - 1; while (b - a > 1) { const m = (a + b) >> 1; L[m] <= t ? a = m : b = m; } return [a, b, L[b] > L[a] ? Math.max(0, Math.min(1, (t - L[a]) / (L[b] - L[a]))) : 0]; }

@@ -78,7 +78,7 @@ main:not(:has(aside section:not(.hide))){grid-template-columns:minmax(0,1fr)}mai
 @media(max-width:900px){body{height:auto;min-height:100%}main{display:block}aside{border-left:0;border-top:1px solid var(--line)}.m{grid-template-columns:1fr auto}.j{grid-column:1/-1}header,footer,#trial,aside{padding-left:18px;padding-right:18px}#link,footer .end{margin-left:0;text-align:left}}
 @media(prefers-reduced-motion:no-preference){.new{animation:n .25s ease-out}@keyframes n{from{opacity:.2}}}
 #archive em{font-style:normal;color:var(--mid);font-size:15px}
-#vote{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:16px;color:var(--soft)}#vote button{padding:4px 12px;color:var(--txt)}#vote [aria-pressed=true]{background:var(--txt);color:var(--bg)}
+#also{margin:8px 0 0;font-size:16px;color:var(--good)}#also:empty{display:none}#vote{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:16px;color:var(--soft)}#vote button{padding:4px 12px;color:var(--txt)}#vote [aria-pressed=true]{background:var(--txt);color:var(--bg)}
 #start{font-size:24px;padding:14px 30px;background:var(--you);color:var(--bg);border-color:var(--you)}#home{margin-top:26px;display:grid;gap:18px;justify-items:start;max-width:62ch}#home p{margin:0;color:var(--soft)}
 </style>
 </head>
@@ -95,6 +95,7 @@ main:not(:has(aside section:not(.hide))){grid-template-columns:minmax(0,1fr)}mai
     <h1 id="title"></h1>
     <p id="advice"></p>
     <p id="compare"></p>
+    <p id="also"></p>
     <div id="vote" class="hide"><span>Is this verdict right?</span><button data-v="right">Yes</button><button data-v="wrong">No</button></div>
     <div id="home" class="hide"><button id="start">Start training</button><p>The car and ball are placed for you after each attempt. Already good at this? Click “Full move” above once you have started: your attempts are the most useful ones to share.</p></div>
     <div id="review" class="hide"></div>
@@ -133,12 +134,13 @@ function path(){
 function vote(e){$("vote").classList.toggle("hide",!e||!e.film);if(e)for(const b of $("vote").querySelectorAll("button")){b.setAttribute("aria-pressed",e.feedback===b.dataset.v);b.onclick=()=>cmd({action:"feedback",film:e.film,v:e.feedback===b.dataset.v?null:b.dataset.v})}}
 function show(e,isNew){
   cur=e;if(e)fresh=false;path();const box=$("trial");box.classList.remove("new");if(isNew){void box.offsetWidth;box.classList.add("new")}
-  const v=$("verdict");v.replaceChildren();v.className=e?CL[e.verdict]:"info";$("compare").replaceChildren();$("measures").replaceChildren();$("details").classList.toggle("hide",!e);vote(e);
+  const v=$("verdict");v.replaceChildren();v.className=e?CL[e.verdict]:"info";$("compare").replaceChildren();$("also").textContent="";$("measures").replaceChildren();$("details").classList.toggle("hide",!e);vote(e);
   $("home").classList.toggle("hide",!!e||view!=="train"||S.active);
   if(!e){film(null);if(view==="train"){$("title").textContent=S.path.cue;$("advice").textContent=S.cfg.ball==="free"?"Play freely. An attempt is judged when you leave the wall with the ball.":S.path.i<S.path.names.length?"Think about nothing else. 3 good attempts out of 5 and you move on.":""}return}
   v.append(el("span","",SIGN[e.verdict]+" "+(e.step!=null?"Step "+(e.step+1)+", "+S.path.names[e.step].toLowerCase():"Full move")),el("span","",e.h));
   $("title").textContent=e.title;$("advice").textContent=e.advice;
   if(e.compare){const a=el("span",CL[e.verdict]);a.append(el("small","","You"),el("span","t",e.compare[0]));$("compare").append(a);if(e.verdict!=="success"){const b=el("span");b.append(el("small","","Aim for"),el("span","v",e.compare[1]));$("compare").append(b)}}
+  const also=[];if(e.recovered&&e.recovered.length)also.push("You recovered from: "+e.recovered.join(", ")+".");if(e.fixes)also.push(e.fixes+(e.fixes>1?" touches":" touch")+" brought the ball back towards the goal.");$("also").textContent=also.join(" ");
   for(const m of e.measures)if(m.scale)$("measures").append(gauge(m));
   film(e)}
 async function film(e){

@@ -4,7 +4,12 @@ Trains one move: the wall air dribble. You play offline, a page on your second s
 
 It splits the move into five steps: clean touch on the wall, catch up fast, get under the ball, aim at the goal, carry it.
 
-**This is an early version (0.1), Windows only.** It has been used by one player so far. The targets come from written guides, physics simulation and about 140 attempts by that player, who is still learning the move. They are probably wrong for some of you, which is why attempts from people who can already do it are so useful.
+**This is an early version (0.4), Windows only.** The targets come from 42 attempts by a Champion player (25 goals), checked against about 220 attempts by a Platinum player. One good player is not everyone, so more attempts from people who can already do the move are very welcome.
+
+### How it judges
+
+- **Steps 1 to 5** teach the clean technique, one thing at a time.
+- **Full move** looks at the whole attempt. A flaw only counts if you didn't recover from it, and the verdict names the mistake that cost you the ball. A touch that brings the ball back towards the goal is shown as a correction. The tool can see that it worked, not whether you meant it.
 
 ## Install
 

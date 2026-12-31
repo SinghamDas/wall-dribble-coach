@@ -31,13 +31,13 @@ from pathlib import Path
 import buttons
 from analysis import GROUND, KMH, THRESHOLDS, TPS, Tick, WallDribble, axes, dot, flat_norm, norm, sub
 
-VERSION = "0.1"
+VERSION = "0.4"
 HERE = Path(__file__).resolve().parent
 PORT, PORT_DEMO, PORT_REVIEW = 8491, 8492, 8493
 MAX_TRIALS = 400
 
 # One thing at a time: 3 good attempts out of the last 5 unlock the next step.
-STEPS = [("Clean touch", "Ball on the middle of your nose, release boost, then jump."),
+STEPS = [("Clean touch", "Push it up fast, touch it low on the wall with the middle of your nose, then jump."),
          ("Catch up fast", "Boost as soon as you leave the wall, even while air rolling."),
          ("Get under it", "Drop under the ball, then lift your nose into it."),
          ("Aim at goal", "Get on the far side of the ball, then push it towards the goal."),
@@ -126,23 +126,28 @@ class Coach:
 
     def _step(self, e):
         """Keep only the current step in the verdict: one piece of advice at a time."""
-        steps = e.pop("steps")
+        steps, root = e.pop("steps"), e.pop("root", None)
         e["passed"] = [x["ok"] for x in steps] if steps else None       # kept in the data
         e["full"] = e["verdict"] == "success"
+        goal = e["title"] if e["title"].startswith("Goal!") else None
         i = self.path()["i"]
+        if root:
+            e["focus"] = root[1]["moment"]
         if not steps or i >= len(STEPS):
             return
         hist, back = list(self.cfg["hist"]), self.cfg["back"]
         # an earlier step that clearly failed comes first: the rest means nothing without it
-        j = next((n for n in range(i) if steps[n]["severe"]), i)
+        j = i if steps[i]["ok"] else next((n for n in range(i) if steps[n]["severe"]), i)
         k = steps[j]
         ok = k["ok"] and j == i
-        hist, back = (hist + [int(ok)])[-5:], back + 1 if j < i else 0
+        if i == len(STEPS) - 1 and j == i and not ok:            # last step: name the mistake you didn't recover from
+            j, k = root
+        hist, back = (hist + [int(ok)])[-5:], back + 1 if k.get("severe") and j < i else 0
         e |= {"verdict": "success" if ok else "fail", "title": k["title"], "key": k["key"], "step": j, "advice": k["advice"],
               "compare": k["compare"], "focus": k["moment"]}
         if ok:
             if e["full"]:
-                e["title"] = "All steps done"
+                e["title"] = goal or "All steps done"
             if sum(hist) >= 3:
                 i, hist = i + 1, []
                 e["advice"] = f"Step cleared! Next: {STEPS[i][1]}" if i < len(STEPS) else "Last step cleared. Now go for the full move."
