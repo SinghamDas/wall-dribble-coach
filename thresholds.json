@@ -21,5 +21,13 @@
   "under_min_deg": 40,
   "close_good_kmh": 21,
   "close_max_kmh": 28,
-  "aim_max_deg": 20
+  "aim_max_deg": 20,
+  "forward_good_kmh": [
+    28,
+    40
+  ],
+  "space_good_m": [
+    3,
+    4.5
+  ]
 }

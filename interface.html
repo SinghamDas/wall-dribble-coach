@@ -140,7 +140,7 @@ function show(e,isNew){
   v.append(el("span","",SIGN[e.verdict]+" "+(e.step!=null?"Step "+(e.step+1)+", "+S.path.names[e.step].toLowerCase():"Full move")),el("span","",e.h));
   $("title").textContent=e.title;$("advice").textContent=e.advice;
   if(e.compare){const a=el("span",CL[e.verdict]);a.append(el("small","","You"),el("span","t",e.compare[0]));$("compare").append(a);if(e.verdict!=="success"){const b=el("span");b.append(el("small","","Aim for"),el("span","v",e.compare[1]));$("compare").append(b)}}
-  const also=[];if(e.recovered&&e.recovered.length)also.push("You recovered from: "+e.recovered.join(", ")+".");if(e.fixes)also.push(e.fixes+(e.fixes>1?" touches":" touch")+" brought the ball back towards the goal.");$("also").textContent=also.join(" ");
+  const also=[];if(e.outcome&&e.outcome.kind!=="goal"&&!/^It (goes|lands|only)/.test(e.title))also.push(e.outcome.text);if(e.recovered&&e.recovered.length)also.push("You recovered from: "+e.recovered.join(", ")+".");if(e.fixes)also.push(e.fixes+(e.fixes>1?" touches":" touch")+" brought the ball back towards the goal.");$("also").textContent=also.join(" ");
   for(const m of e.measures)if(m.scale)$("measures").append(gauge(m));
   film(e)}
 async function film(e){
@@ -156,7 +156,7 @@ async function archive(){
     b.onclick=async()=>{const d=await fetch("/film/"+a.film).then(r=>r.json());if(!d.trial)return;show(d.trial);for(const x of A.children)x.setAttribute("aria-current",x===b);$("trial").scrollTo({top:0,behavior:"smooth"})};A.append(b)}}
 const mark=f=>f==="wrong"?"marked wrong":f==="right"?"marked right":"";
 function summary(){
-  const b=S.summary,t=$("rate");t.replaceChildren(b.n?b.ok+" of "+b.n:"No attempts");if(b.n)t.append(el("small",""," full moves"));
+  const b=S.summary,t=$("rate");t.replaceChildren(b.n?b.ok+" of "+b.n:"No attempts");if(b.n)t.append(el("small",""," air dribble goals"));
   const P=$("dots");P.replaceChildren();
   for(const e of S.trials.slice(-40)){const d=el("button",CL[e.verdict]+(e.feedback==="wrong"?" flag":""),SIGN[e.verdict]);d.title=e.title;d.setAttribute("aria-label",e.title);if(cur&&e.id===cur.id)d.setAttribute("aria-current","true");d.onclick=()=>{show(e);summary()};P.append(d)}
   const K=$("facts");K.replaceChildren();if(b.common&&b.common.n>1){const x=el("p","p");x.append(el("span","","Most common problem: "),b.common.name.toLowerCase()+", "+b.common.n+" of "+b.common.of);K.append(x)}}

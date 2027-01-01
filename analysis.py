@@ -11,9 +11,10 @@ from dataclasses import dataclass
 TPS = 120.0
 KMH = 0.036
 GOAL_Y = 5120
+POST_X, BAR_Z = 893, 642          # goal mouth
 GROUND, JUMP, DOUBLE, DODGE, AIR = range(5)
 
-# Set from 42 attempts by a Champion player (25 goals), checked against about 220 attempts by a Platinum player.
+# Set from 119 attempts by a Champion player (68 goals), checked against about 400 attempts by a Platinum player.
 # One good player is not everyone: more data can still move these.
 THRESHOLDS = {
     "ground_hit_max_kmh": 38,       # faster than this on the ground = you shot it instead of pushing it
@@ -26,6 +27,8 @@ THRESHOLDS = {
     "under_good_deg": 45, "under_min_deg": 40,
     "close_good_kmh": 21, "close_max_kmh": 28,
     "aim_max_deg": 20,
+    "forward_good_kmh": [28, 40],   # ball speed towards the goal after the first touch: too little costs boost later
+    "space_good_m": [3, 4.5],       # room between car and ball between two touches
 }
 
 
@@ -133,7 +136,7 @@ class WallDribble:
                 return []
             if (touched and t.bpos[2] < 400) or (abs(t.bpos[0]) > 3850 and t.bpos[2] > 180):
                 self.m = {"f0": t.f, "zmax": 0, "wall": None, "off": None, "t": [], "min": (1e9, t), "followed": False,
-                          "flight": [], "side": 1 if t.bpos[0] > 0 else -1}
+                          "flight": [], "cross": None, "empty": None, "side": 1 if t.bpos[0] > 0 else -1}
                 if touched:
                     self.m["t"].append(self._contact(p, t, False))
             return []
@@ -153,7 +156,11 @@ class WallDribble:
                 for x in m["t"]:
                     self._orient(x)
         d = norm(sub(t.bpos, t.pos))
+        if p.bpos[1] * self.dir <= 4900 < t.bpos[1] * self.dir:           # the ball gets to the back wall
+            m["cross"] = (t.f, t.bpos)
         if m["off"]:
+            if m["empty"] is None and t.boost < 1:
+                m["empty"] = t.f
             m["flight"].append((t.f, d / 100, t.boosting))
             if d < m["min"][0]:
                 m["min"] = (d, t)
@@ -192,7 +199,7 @@ class WallDribble:
         x = {"f": t.f, "end": t.f, "air": air, "closing": dot(sub(p.vel, p.bvel), r) / d * KMH,
              "angle": math.degrees(math.asin(clamp(r[2] / d, -1, 1))), "vz": p.bvel[2] * KMH, "dir": tuple(-c / d for c in r),
              "bpos": p.bpos, "side": dot(r, cross(p.up, p.fwd)), "fwd": p.fwd, "bvel": p.bvel, "after": None, "aim1": None,
-             "boosting": p.f - self.boost_f <= 12}
+             "boosting": p.f - self.boost_f <= 12, "boost": p.boost}
         self._orient(x)
         return x
 
@@ -251,7 +258,7 @@ class WallDribble:
                         f"{lo} to {hi} km/h", scale=[0, 50], zone=[lo, hi])]
         measures += [
             measure("wait", "Delay before you boost", wait, "s", "bad" if wait is None else grade(wait, 0.6, 0.8), "under 0.6 s", 1, [0, 2], [0, 0.6]),
-            measure("gap", "Largest gap to the ball", gap, "m", grade(gap, 4.6, 5.5), "under 4.6 m", 1, [1, 14], [1, 4.6])]
+            measure("gap", "Largest gap before the second touch", gap, "m", grade(gap, 5, 6.5), "under 5 m", 1, [1, 14], [1, 5])]
         if a:
             measures += [
                 measure("catch", "Time to reach it again", delay, "s", grade(delay, s["catch_good_s"], s["catch_max_s"]),
@@ -268,7 +275,22 @@ class WallDribble:
             left = GOAL_Y * self.dir - py
             return abs(x["aim1"]) <= s["aim_max_deg"] or (left * vy > 0 and abs(px + vx / vy * left) < 900)
 
-        seq = [x for x in ([c1] if c1 else []) + air if x["aim1"] is not None]
+        # once the ball is at the back wall, its direction is just a bounce
+        seq = [x for x in ([c1] if c1 else []) + air if x["aim1"] is not None and x["after"][0][1] * self.dir < 4900]
+        out = self._outcome(m, t, goal, a) if a else None
+        if c1 and c1["after"]:
+            fw = c1["after"][1][1] * self.dir * KMH
+            lo_f, hi_f = s["forward_good_kmh"]
+            measures.append(measure("forward", "Ball speed towards the goal after the first touch", fw, "km/h",
+                                    grade(round(fw), [lo_f, hi_f], [lo_f - 8, hi_f + 8], "range"), f"{lo_f} to {hi_f} km/h", scale=[0, 60], zone=[lo_f, hi_f]))
+        if len(air) > 1:
+            space = max(x[1] for x in m["flight"] if a["f"] < x[0] <= air[-1]["f"])
+            lo_s, hi_s = s["space_good_m"]
+            measures.append(measure("space", "Room you leave between two touches", space, "m", grade(round(space, 1), [lo_s, hi_s], [2, 6], "range"),
+                                    f"{lo_s} to {hi_s} m", 1, [1, 8], [lo_s, hi_s]))
+        measures.append(measure("boost", "Boost left when you jump", off.boost, "", "info", "about 80 (Champion)", scale=[0, 100], zone=[70, 100]))
+        if air:
+            measures.append(measure("boost_last", "Boost left on your last touch", air[-1]["boost"], "", "info"))
         aim, limit = (seq[-1]["aim1"] if seq else None), s["aim_max_deg"]
         if aim is not None:
             measures.append(measure("aim", "Ball direction, away from the goal", abs(aim), "°", "good" if on_target(seq[-1]) else grade(abs(aim), 12, limit), f"under {limit}°",
@@ -294,6 +316,11 @@ class WallDribble:
             g = math.atan2(GOAL_Y * self.dir - x["bpos"][1], -x["bpos"][0]) - math.radians(clamp(-x["aim0"], -45, 45)) * self.dir * m["side"]
             contacts.append({"f": x["f"], "you": [round(c, 3) for c in x["dir"]], "ok": ok or kept,
                              "aim": [round(-0.5 * math.cos(g), 3), round(-0.5 * math.sin(g), 3), -0.866]})
+        if a and m["empty"] and m["empty"] < t.f - 30 and not goal:
+            moments.append({"f": m["empty"], "name": "Boost empty", "text": f"Out of boost {(m['empty'] - off.f) / TPS:.1f} s after the jump."})
+        if out and not goal:
+            moments.append({"f": out["f"], "name": "Result", "text": out["text"]})
+            moments.sort(key=lambda q: q["f"])
         if not a:
             d, q = m["min"]
             moments.append({"f": q.f, "name": "Closest", "text": f"You pass {max(0, d - 150) / 100:.0f} m from the ball."})
@@ -309,6 +336,10 @@ class WallDribble:
         steep_enough = a is not None and a["angle"] >= (s["under_min_deg"] if a["vz"] < 0 else 10)
         under = steep_enough and a["closing"] <= s["close_max_kmh"]
         aimed = a is not None and aim is not None and on_target(seq[-1])
+        if out and out["kind"] in ("over", "in"):  # where the ball really went beats the angle
+            aimed = True
+        elif out and out["kind"] == "wide":
+            aimed = False
         fault = None                              # the touch after which the ball never came back on target
         for x in reversed(seq if not aimed else []):
             if on_target(x):
@@ -366,34 +397,77 @@ class WallDribble:
         # Judge the whole attempt: a flaw only counts if you didn't recover from it.
         recovered = [k["title"] for k, ok, saved in zip(self._flaws(p1), method, (a is not None, len(air) >= 2, len(air) >= 2))
                      if not ok and saved]
-        extra = {"recovered": recovered, "fixes": fixes}
+        extra = {"recovered": [] if goal else recovered, "fixes": fixes, "outcome": out and {k: out[k] for k in ("kind", "miss", "text")}}
         if scored:
             return done("success", f"Goal! {n_t} in the air", "Carried from the wall into the net.", steps) | extra | {"root": None}
-        if all(x["ok"] for x in steps):
-            return done("success", "All steps done", "Carried from the wall towards the goal.", steps) | extra | {"root": None}
         if a is None:
             root, k = (0, steps[0]) if not clean else (1, steps[1])
-        elif not aimed:
-            root, k = 3, steps[3]
-        elif len(air) == 1 and not fast:
+        elif out["kind"] == "wide":
+            root, k = 3, {**steps[3], "title": f"It goes {out['miss']:.0f} m wide", "compare": [f"{out['miss']:.0f} m wide", "between the posts"],
+                          "advice": p4[1] if fault else "Straighten it with your last touch."}
+        elif out["kind"] == "over":
+            root, k = 4, {"title": f"It goes {max(1, out['miss']):.0f} m over the bar", "key": "height", "moment": f"Touch {len(air) + 1}",
+                          "advice": "Take your last touch a little later, or push it more forward than up.",
+                          "compare": [f"{out['z']:.1f} m high", f"under {BAR_Z / 100:.1f} m"]}
+        elif out["kind"] == "short" and out["side"] > max(5, out["miss"]) and not aimed:
+            root, k = 3, steps[3]                 # the direction costs more than the distance
+        elif len(air) == 1 and not fast and not goal:
             root, k = 1, steps[1]
-        elif carried:                             # on target with three touches or more: nothing left to fix
-            return done("success", "You carry it", "Three touches or more, on target.", steps) | extra | {"root": None}
+        elif out["kind"] == "in":
+            root, k = 4, {"title": "It only just rolls in", "key": "power", "moment": f"Touch {len(air) + 1}",
+                          "advice": "A defender would have time to clear it. Take your last touch closer to the goal.", "compare": None}
+        elif out["kind"] == "short":
+            root, k = 4, self._short(m, off, c1, air, out)
         elif goal:
             root, k = 4, {"title": "Goal, with a single touch", "advice": "Good. Now keep it for a second touch.", "compare": [n_t, "3 touches"], "moment": "Touch 2", "key": "touches"}
-        else:                                     # on target, then lost: look at the last touch
-            last, name = air[-1], f"Touch {len(air) + 1}"
-            up, gentle = last["angle"] >= (s["under_min_deg"] if last["vz"] < 0 else 10), last["closing"] <= s["close_max_kmh"]
-            if up and gentle:
-                t5 = ("You didn't get back under it", "Boost right after that touch to stay close.", [n_t, "3 touches"])
-            elif up:
-                t5 = ("Your last touch was too hard", "Release boost as soon as it gets close.", [f"{last['closing']:.0f} km/h", f"{s['close_good_kmh']} km/h"])
-            else:
-                t5 = (("You lost it by hitting it from " + ("above" if last["angle"] < -10 else "behind")), "Drop under the ball, then lift your nose into it.",
-                      [f"{last['angle']:.0f}°", f"{s['under_good_deg']}°"])
-            root, k = 4, {"title": t5[0], "advice": t5[1], "compare": t5[2], "moment": name, "key": "touches"}
         k = {"key": k["key"], "title": k["title"], "advice": k["advice"], "compare": k["compare"], "moment": k["moment"]}
         return done("close" if len(air) >= 2 or goal else "fail", k["title"], k["advice"], steps, k["compare"]) | extra | {"root": [root, k]}
+
+    def _outcome(self, m, t, goal, a):
+        """What the ball did in the end, in metres. "side" = how far from the posts it was heading."""
+        x, y, z = t.bpos
+        if goal:
+            return {"kind": "goal", "miss": 0, "side": 0, "z": z / 100, "f": t.f, "text": "Goal."}
+        c = m["cross"]
+        if c and c[0] > a["f"]:
+            cx, cz = abs(c[1][0]), c[1][2]
+            if cx > POST_X - 60:
+                w = max(1, (cx - POST_X + 90) / 100)
+                return {"kind": "wide", "miss": w, "side": w, "z": cz / 100, "f": c[0], "text": f"The ball hits the back wall {w:.0f} m wide of the goal."}
+            if cz > BAR_Z - 60:
+                h = max(0.5, (cz - BAR_Z + 90) / 100)
+                return {"kind": "over", "miss": h, "side": 0, "z": cz / 100, "f": c[0], "text": f"The ball goes {max(1, h):.0f} m over the bar."}
+        left, vy = GOAL_Y - y * self.dir, t.bvel[1] * self.dir
+        line = abs(x + t.bvel[0] / vy * left) if vy > 100 else 9999
+        side = max(0, (line - POST_X) / 100)
+        if left < 500 and not side:
+            return {"kind": "in", "miss": left / 100, "side": 0, "z": 1, "f": t.f, "text": "The ball lands just before the line and rolls in."}
+        return {"kind": "short", "miss": left / 100, "side": side, "z": 1, "f": t.f, "text": f"The ball lands {left / 100:.0f} m short of the goal."}
+
+    def _short(self, m, off, c1, air, out):
+        """Why the ball fell short: no boost left, or boost left but no further touch."""
+        s, last, name = self.s, air[-1], f"Touch {len(air) + 1}"
+        k = {"title": f"It lands {out['miss']:.0f} m short", "key": "power", "moment": name}
+        lo, hi = s["forward_good_kmh"]
+        fw = c1["after"][1][1] * self.dir * KMH if c1 and c1["after"] else None
+        if last["boost"] < 15:
+            when = f" {(m['empty'] - off.f) / TPS:.1f} s after the jump" if m["empty"] else ""
+            if off.boost < 60:
+                return k | {"advice": f"You jump with only {off.boost:.0f} boost. Save more on the way to the wall.", "compare": [f"{off.boost:.0f} boost", "about 80"]}
+            if fw is not None and round(fw) < lo:
+                return k | {"advice": f"Boost runs out{when}. Push it more towards the goal on the wall: you'll need less boost to get there.",
+                            "compare": [f"{fw:.0f} km/h forward", f"{lo} to {hi} km/h"], "moment": "Touch"}
+            return k | {"advice": f"Boost runs out{when}. Use shorter taps, and keep some for the last touch.",
+                        "compare": [f"{last['boost']:.0f} boost on the last touch", "15 or more"]}
+        up, gentle = last["angle"] >= (s["under_min_deg"] if last["vz"] < 0 else 10), last["closing"] <= s["close_max_kmh"]
+        left = f"You still had {last['boost']:.0f} boost. "
+        if not up:
+            return k | {"advice": left + "You hit it from " + ("above" if last["angle"] < -10 else "behind") + ": drop under the ball, then lift your nose into it.",
+                        "compare": [f"{last['angle']:.0f}°", f"{s['under_good_deg']}°"]}
+        if not gentle:
+            return k | {"advice": left + "Your last touch was too hard to follow: release boost as the ball gets close.",
+                        "compare": [f"{last['closing']:.0f} km/h", f"{s['close_good_kmh']} km/h"]}
+        return k | {"advice": left + "Boost right after that touch and get back under it.", "compare": [f"{len(air)} touch{'es' if len(air) > 1 else ''}", "one more"]}
 
     @staticmethod
     def _flaws(p1):

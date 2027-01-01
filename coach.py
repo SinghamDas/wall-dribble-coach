@@ -31,7 +31,7 @@ from pathlib import Path
 import buttons
 from analysis import GROUND, KMH, THRESHOLDS, TPS, Tick, WallDribble, axes, dot, flat_norm, norm, sub
 
-VERSION = "0.4"
+VERSION = "0.5"
 HERE = Path(__file__).resolve().parent
 PORT, PORT_DEMO, PORT_REVIEW = 8491, 8492, 8493
 MAX_TRIALS = 400

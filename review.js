@@ -4,7 +4,7 @@ import * as T from "/three.js";
 const C = {bg: 0x10201b, ground: 0x1b3a2f, line: 0x3d6354, you: 0xff9d42, ball: 0xeef4ef, good: 0x7bd88f, mid: 0xf5c451, bad: 0xff7a66};
 const V = p => new T.Vector3(p[0], p[2], p[1]);          // game axes -> three.js axes
 const num1 = (v, d = 1) => v.toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d});
-const gapColour = d => d <= 3 ? C.good : d <= 4.5 ? C.mid : C.bad;
+const gapColour = d => d <= 5 ? C.good : d <= 6.5 ? C.mid : C.bad;
 const hex = c => "#" + c.toString(16).padStart(6, "0");
 
 function field() {
@@ -165,7 +165,7 @@ export class Review {
     const x0 = 44, x1 = W - 10, y0 = 10, y1 = 92, X = t => x0 + (x1 - x0) * t / this.end, max = Math.max(5, ...f.i.map(i => i[0])) * 1.08, Y = d => y1 - (y1 - y0) * Math.min(max, d) / max;
     g.font = "13px " + getComputedStyle(document.body).fontFamily; g.textBaseline = "middle"; g.textAlign = "right"; g.fillStyle = "#9db5aa";
     g.fillText("0 m", 38, y1); g.fillText(Math.round(max / 1.08) + " m", 38, Y(max / 1.08)); g.fillText("Boost", 38, 108);
-    g.fillStyle = "rgba(123,216,143,.16)"; g.fillRect(x0, Y(3), x1 - x0, y1 - Y(3));
+    g.fillStyle = "rgba(123,216,143,.16)"; g.fillRect(x0, Y(5), x1 - x0, y1 - Y(5));
     for (let i = 1; i < f.t.length; i++) {
       g.strokeStyle = hex(gapColour(f.i[i][0])); g.lineWidth = 3; g.beginPath(); g.moveTo(X(f.t[i - 1]), Y(f.i[i - 1][0])); g.lineTo(X(f.t[i]), Y(f.i[i][0])); g.stroke();
       if (f.i[i][5]) { g.fillStyle = "#ffd84d"; g.fillRect(X(f.t[i - 1]), 102, X(f.t[i]) - X(f.t[i - 1]) + .6, 12); }
